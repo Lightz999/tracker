@@ -1,0 +1,908 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>Dashboard</title>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+  --bg: #080808;
+  --surface: #111;
+  --surface2: #181818;
+  --border: #222;
+  --border2: #2a2a2a;
+  --text: #efefef;
+  --muted: #555;
+  --muted2: #333;
+  --accent: #c8f542;
+  --accent-dim: rgba(200,245,66,0.1);
+  --accent-border: rgba(200,245,66,0.2);
+  --red: #ff4455;
+  --red-dim: rgba(255,68,85,0.1);
+  --green: #2dce89;
+  --green-dim: rgba(45,206,137,0.1);
+  --blue: #4a9eff;
+  --orange: #ff9500;
+}
+
+html, body { height: 100%; }
+
+body {
+  font-family: 'DM Sans', sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  min-height: 100vh;
+  overflow-x: hidden;
+}
+
+/* CONFIG SCREEN */
+#configScreen {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 100vh;
+  padding: 24px;
+}
+
+.config-card {
+  background: var(--surface);
+  border: 1px solid var(--border2);
+  border-radius: 20px;
+  padding: 40px;
+  width: 100%;
+  max-width: 480px;
+}
+
+.config-title {
+  font-family: 'Bebas Neue', sans-serif;
+  font-size: 40px;
+  color: var(--text);
+  margin-bottom: 8px;
+}
+
+.config-title span { color: var(--accent); }
+
+.config-sub { font-size: 14px; color: var(--muted); margin-bottom: 32px; font-weight: 300; }
+
+.config-label { font-size: 11px; text-transform: uppercase; letter-spacing: 0.15em; color: var(--muted); margin-bottom: 8px; }
+
+.config-input {
+  width: 100%;
+  background: var(--surface2);
+  border: 1px solid var(--border2);
+  border-radius: 10px;
+  padding: 12px 16px;
+  color: var(--text);
+  font-family: 'DM Sans', sans-serif;
+  font-size: 13px;
+  margin-bottom: 20px;
+  outline: none;
+  transition: border-color 0.15s;
+}
+
+.config-input:focus { border-color: var(--accent-border); }
+.config-input::placeholder { color: var(--muted2); }
+
+.config-btn {
+  width: 100%;
+  background: var(--accent);
+  border: none;
+  border-radius: 10px;
+  padding: 14px;
+  color: #000;
+  font-family: 'DM Sans', sans-serif;
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: opacity 0.15s;
+}
+
+.config-btn:hover { opacity: 0.85; }
+
+.config-error { font-size: 13px; color: var(--red); margin-top: 12px; display: none; }
+
+/* MAIN APP */
+#app { display: none; }
+
+/* NAV */
+.nav {
+  position: fixed;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  background: var(--surface);
+  border-top: 1px solid var(--border);
+  display: flex;
+  z-index: 100;
+  padding-bottom: env(safe-area-inset-bottom);
+}
+
+.nav-btn {
+  flex: 1;
+  padding: 12px 8px;
+  background: none;
+  border: none;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  transition: opacity 0.15s;
+  color: var(--muted);
+}
+
+.nav-btn.active { color: var(--accent); }
+.nav-btn:hover { color: var(--text); }
+
+.nav-icon { font-size: 20px; }
+.nav-label { font-size: 10px; text-transform: uppercase; letter-spacing: 0.1em; }
+
+/* PAGES */
+.page { display: none; padding: 24px 16px 90px; max-width: 800px; margin: 0 auto; }
+.page.active { display: block; }
+
+/* PAGE HEADER */
+.page-header { margin-bottom: 24px; }
+.page-title {
+  font-family: 'Bebas Neue', sans-serif;
+  font-size: 48px;
+  line-height: 1;
+  color: var(--text);
+}
+.page-title span { color: var(--accent); }
+.page-sub { font-size: 13px; color: var(--muted); margin-top: 4px; font-weight: 300; }
+
+/* CARDS */
+.card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  padding: 20px;
+  margin-bottom: 12px;
+}
+
+.card-label { font-size: 11px; text-transform: uppercase; letter-spacing: 0.15em; color: var(--muted); margin-bottom: 12px; }
+
+/* STATS ROW */
+.stats-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 12px; }
+
+.stat-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 14px 12px;
+  text-align: center;
+}
+
+.stat-num {
+  font-family: 'Bebas Neue', sans-serif;
+  font-size: 28px;
+  line-height: 1;
+  color: var(--accent);
+}
+
+.stat-label { font-size: 10px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.08em; margin-top: 4px; }
+
+/* PROGRESS BAR */
+.progress-wrap { margin-bottom: 16px; }
+.progress-header { display: flex; justify-content: space-between; font-size: 12px; margin-bottom: 6px; }
+.progress-label { color: var(--muted); }
+.progress-val { color: var(--text); font-weight: 500; }
+.progress-track { height: 6px; background: var(--border2); border-radius: 3px; overflow: hidden; }
+.progress-fill { height: 100%; border-radius: 3px; transition: width 0.5s ease; }
+.progress-fill.green { background: var(--accent); }
+.progress-fill.orange { background: var(--orange); }
+.progress-fill.red { background: var(--red); }
+
+/* DATE NAV */
+.date-nav {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 16px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 10px 16px;
+}
+
+.date-nav-btn {
+  background: none;
+  border: none;
+  color: var(--muted);
+  cursor: pointer;
+  font-size: 18px;
+  padding: 4px 8px;
+  transition: color 0.15s;
+}
+
+.date-nav-btn:hover { color: var(--text); }
+
+.date-nav-label { font-size: 14px; font-weight: 500; color: var(--text); }
+
+/* MEAL ROWS */
+.meal-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--border);
+}
+.meal-row:last-child { border-bottom: none; }
+.meal-icon { font-size: 18px; width: 28px; text-align: center; flex-shrink: 0; }
+.meal-info { flex: 1; min-width: 0; }
+.meal-name { font-size: 13px; font-weight: 500; color: var(--text); }
+.meal-detail { font-size: 11px; color: var(--muted); margin-top: 1px; }
+.meal-kcal { font-family: 'Bebas Neue', sans-serif; font-size: 20px; color: var(--accent); flex-shrink: 0; }
+.meal-del { background: none; border: none; color: var(--muted2); cursor: pointer; font-size: 14px; padding: 4px; transition: color 0.15s; }
+.meal-del:hover { color: var(--red); }
+
+/* QUICK BUTTONS */
+.quick-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 16px; }
+.quick-btn {
+  background: var(--surface2);
+  border: 1px solid var(--border2);
+  border-radius: 10px;
+  padding: 10px 12px;
+  cursor: pointer;
+  text-align: left;
+  transition: all 0.15s;
+  color: var(--text);
+}
+.quick-btn:hover { border-color: var(--accent-border); background: var(--accent-dim); }
+.quick-btn-name { font-size: 12px; font-weight: 500; }
+.quick-btn-kcal { font-size: 11px; color: var(--accent); margin-top: 2px; }
+
+/* FORM ROW */
+.form-row { display: flex; gap: 8px; flex-wrap: wrap; }
+.inp {
+  background: var(--surface2);
+  border: 1px solid var(--border2);
+  border-radius: 10px;
+  padding: 10px 14px;
+  color: var(--text);
+  font-family: 'DM Sans', sans-serif;
+  font-size: 13px;
+  outline: none;
+  transition: border-color 0.15s;
+}
+.inp:focus { border-color: var(--accent-border); }
+.inp::placeholder { color: var(--muted2); }
+.inp.grow { flex: 1; min-width: 120px; }
+.inp.sm { width: 80px; }
+
+.btn-primary {
+  background: var(--accent);
+  border: none;
+  border-radius: 10px;
+  padding: 10px 18px;
+  color: #000;
+  font-family: 'DM Sans', sans-serif;
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: opacity 0.15s;
+}
+.btn-primary:hover { opacity: 0.85; }
+
+/* TODO */
+.todo-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--border);
+}
+.todo-row:last-child { border-bottom: none; }
+.todo-check {
+  width: 20px;
+  height: 20px;
+  border: 1.5px solid var(--border2);
+  border-radius: 6px;
+  cursor: pointer;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.15s;
+  background: none;
+}
+.todo-check.done { background: var(--accent); border-color: var(--accent); }
+.todo-check.done::after { content: '✓'; font-size: 11px; color: #000; font-weight: 700; }
+.todo-text { flex: 1; font-size: 14px; color: var(--text); line-height: 1.4; }
+.todo-text.done { text-decoration: line-through; color: var(--muted); }
+.todo-del { background: none; border: none; color: var(--muted2); cursor: pointer; font-size: 14px; padding: 4px; transition: color 0.15s; }
+.todo-del:hover { color: var(--red); }
+
+/* FINANCE */
+.fin-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--border);
+}
+.fin-row:last-child { border-bottom: none; }
+.fin-badge {
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  padding: 3px 8px;
+  border-radius: 20px;
+  flex-shrink: 0;
+  font-weight: 500;
+}
+.fin-badge.income { background: var(--green-dim); color: var(--green); border: 1px solid rgba(45,206,137,0.2); }
+.fin-badge.expense { background: var(--red-dim); color: var(--red); border: 1px solid rgba(255,68,85,0.2); }
+.fin-info { flex: 1; min-width: 0; }
+.fin-desc { font-size: 13px; font-weight: 500; color: var(--text); }
+.fin-cat { font-size: 11px; color: var(--muted); margin-top: 1px; }
+.fin-amount { font-family: 'Bebas Neue', sans-serif; font-size: 20px; flex-shrink: 0; }
+.fin-amount.income { color: var(--green); }
+.fin-amount.expense { color: var(--red); }
+.fin-del { background: none; border: none; color: var(--muted2); cursor: pointer; font-size: 14px; padding: 4px; transition: color 0.15s; }
+.fin-del:hover { color: var(--red); }
+
+.fin-stats { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; margin-bottom: 12px; }
+
+.fin-stat {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 14px 12px;
+  text-align: center;
+}
+
+.fin-stat-num {
+  font-family: 'Bebas Neue', sans-serif;
+  font-size: 24px;
+  line-height: 1;
+}
+
+.fin-stat-num.green { color: var(--green); }
+.fin-stat-num.red { color: var(--red); }
+.fin-stat-num.accent { color: var(--accent); }
+
+.fin-stat-label { font-size: 10px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.08em; margin-top: 4px; }
+
+/* SELECT */
+.sel {
+  background: var(--surface2);
+  border: 1px solid var(--border2);
+  border-radius: 10px;
+  padding: 10px 14px;
+  color: var(--text);
+  font-family: 'DM Sans', sans-serif;
+  font-size: 13px;
+  outline: none;
+  cursor: pointer;
+}
+
+/* LOADING */
+.loading { text-align: center; padding: 40px; color: var(--muted); font-size: 14px; }
+
+/* EMPTY */
+.empty { text-align: center; padding: 32px 16px; color: var(--muted); font-size: 13px; font-weight: 300; }
+
+/* MONTH NAV */
+.month-nav {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 16px;
+}
+.month-nav-label { font-size: 16px; font-weight: 500; color: var(--text); }
+.month-nav-btn { background: none; border: 1px solid var(--border2); border-radius: 8px; color: var(--muted); cursor: pointer; font-size: 16px; padding: 6px 12px; transition: all 0.15s; }
+.month-nav-btn:hover { color: var(--text); border-color: var(--border); }
+
+/* SETTINGS BTN */
+.settings-btn {
+  position: fixed;
+  top: 16px;
+  right: 16px;
+  background: var(--surface);
+  border: 1px solid var(--border2);
+  border-radius: 10px;
+  padding: 8px 12px;
+  color: var(--muted);
+  cursor: pointer;
+  font-size: 16px;
+  z-index: 50;
+  transition: color 0.15s;
+}
+.settings-btn:hover { color: var(--text); }
+
+@media (min-width: 600px) {
+  .page { padding: 32px 24px 90px; }
+  .quick-grid { grid-template-columns: repeat(3, 1fr); }
+}
+</style>
+</head>
+<body>
+
+<!-- CONFIG SCREEN -->
+<div id="configScreen">
+  <div class="config-card">
+    <div class="config-title">PERSONAL <span>DASHBOARD</span></div>
+    <div class="config-sub">Connect your Supabase database to get started.</div>
+
+    <div class="config-label">Supabase URL</div>
+    <input class="config-input" id="cfgUrl" placeholder="https://xxxx.supabase.co" type="url">
+
+    <div class="config-label">Supabase Anon Key</div>
+    <input class="config-input" id="cfgKey" placeholder="eyJhbGciOiJIUzI1NiIs..." type="text">
+
+    <button class="config-btn" onclick="saveConfig()">Connect & Launch →</button>
+    <div class="config-error" id="cfgError">Could not connect. Check your URL and key.</div>
+  </div>
+</div>
+
+<!-- MAIN APP -->
+<div id="app">
+  <button class="settings-btn" onclick="resetConfig()" title="Disconnect">⚙️</button>
+
+  <!-- PAGES -->
+  <div class="page active" id="pageDiet">
+    <div class="page-header">
+      <div class="page-title">FOOD <span>TRACKER</span></div>
+      <div class="page-sub" id="dietSub">Loading...</div>
+    </div>
+
+    <!-- Date Nav -->
+    <div class="date-nav">
+      <button class="date-nav-btn" onclick="changeDay(-1)">‹</button>
+      <div class="date-nav-label" id="dietDateLabel">Today</div>
+      <button class="date-nav-btn" onclick="changeDay(1)">›</button>
+    </div>
+
+    <!-- Stats -->
+    <div class="stats-row">
+      <div class="stat-card">
+        <div class="stat-num" id="dKcal">0</div>
+        <div class="stat-label">kcal</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-num" id="dProt">0g</div>
+        <div class="stat-label">proteína</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-num" id="dDeficit">—</div>
+        <div class="stat-label">défice</div>
+      </div>
+    </div>
+
+    <!-- Progress -->
+    <div class="card">
+      <div class="progress-wrap">
+        <div class="progress-header">
+          <span class="progress-label">Calorias vs TDEE (2,762)</span>
+          <span class="progress-val" id="dKcalPct">0%</span>
+        </div>
+        <div class="progress-track">
+          <div class="progress-fill green" id="dKcalBar" style="width:0%"></div>
+        </div>
+      </div>
+      <div class="progress-wrap" style="margin-bottom:0">
+        <div class="progress-header">
+          <span class="progress-label">Proteína vs objetivo (111g)</span>
+          <span class="progress-val" id="dProtPct">0%</span>
+        </div>
+        <div class="progress-track">
+          <div class="progress-fill green" id="dProtBar" style="width:0%"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Meals -->
+    <div class="card">
+      <div class="card-label">Refeições</div>
+      <div id="mealsList"><div class="loading">A carregar...</div></div>
+    </div>
+
+    <!-- Quick Add -->
+    <div class="card">
+      <div class="card-label">Adicionar rápido</div>
+      <div class="quick-grid">
+        <button class="quick-btn" onclick="addQuickMeal('💧','Electrolytes Ultima',0,0)">
+          <div class="quick-btn-name">💧 Electrolytes</div>
+          <div class="quick-btn-kcal">0 kcal</div>
+        </button>
+        <button class="quick-btn" onclick="addQuickMeal('🥤','Mocha Protein Shake',464,41)">
+          <div class="quick-btn-name">🥤 Protein Shake</div>
+          <div class="quick-btn-kcal">464 kcal · 41g</div>
+        </button>
+        <button class="quick-btn" onclick="addQuickMeal('🥛','Iogurte Grego + Mel',120,10)">
+          <div class="quick-btn-name">🥛 Iogurte + Mel</div>
+          <div class="quick-btn-kcal">120 kcal · 10g</div>
+        </button>
+        <button class="quick-btn" onclick="addQuickMeal('🍳','Carne 275g + Batatas + Ovo',707,64)">
+          <div class="quick-btn-name">🍳 Carne + Batatas</div>
+          <div class="quick-btn-kcal">707 kcal · 64g</div>
+        </button>
+        <button class="quick-btn" onclick="addQuickMeal('🌾','Carne 275g + Arroz + Ovo',712,65)">
+          <div class="quick-btn-name">🌾 Carne + Arroz</div>
+          <div class="quick-btn-kcal">712 kcal · 65g</div>
+        </button>
+        <button class="quick-btn" onclick="addQuickMeal('☕','Leite magro + Café',93,8)">
+          <div class="quick-btn-name">☕ Leite + Café</div>
+          <div class="quick-btn-kcal">93 kcal · 8g</div>
+        </button>
+      </div>
+      <div class="card-label">Personalizado</div>
+      <div class="form-row">
+        <input class="inp grow" id="mName" placeholder="Nome da refeição">
+        <input class="inp sm" id="mKcal" placeholder="kcal" type="number" min="0">
+        <input class="inp sm" id="mProt" placeholder="prot g" type="number" min="0">
+        <button class="btn-primary" onclick="addCustomMeal()">+ Add</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- TODOS PAGE -->
+  <div class="page" id="pageTodos">
+    <div class="page-header">
+      <div class="page-title">TO DO <span>LIST</span></div>
+      <div class="page-sub" id="todoSub">0 tarefas pendentes</div>
+    </div>
+
+    <!-- Add -->
+    <div class="card">
+      <div class="card-label">Nova tarefa</div>
+      <div class="form-row">
+        <input class="inp grow" id="todoTitle" placeholder="O que precisas de fazer?">
+        <button class="btn-primary" onclick="addTodo()">+ Add</button>
+      </div>
+    </div>
+
+    <!-- Pending -->
+    <div class="card">
+      <div class="card-label">Pendentes</div>
+      <div id="todosPending"><div class="loading">A carregar...</div></div>
+    </div>
+
+    <!-- Done -->
+    <div class="card">
+      <div class="card-label">Concluídas</div>
+      <div id="todosDone"><div class="empty">Nenhuma tarefa concluída ainda.</div></div>
+    </div>
+  </div>
+
+  <!-- FINANCES PAGE -->
+  <div class="page" id="pageFinances">
+    <div class="page-header">
+      <div class="page-title">FIN <span>TRACKER</span></div>
+      <div class="page-sub">Income vs Expenses · USD $</div>
+    </div>
+
+    <!-- Month nav -->
+    <div class="month-nav">
+      <button class="month-nav-btn" onclick="changeMonth(-1)">‹</button>
+      <div class="month-nav-label" id="finMonthLabel">June 2026</div>
+      <button class="month-nav-btn" onclick="changeMonth(1)">›</button>
+    </div>
+
+    <!-- Stats -->
+    <div class="fin-stats">
+      <div class="fin-stat">
+        <div class="fin-stat-num green" id="finIncome">$0</div>
+        <div class="fin-stat-label">Income</div>
+      </div>
+      <div class="fin-stat">
+        <div class="fin-stat-num red" id="finExpenses">$0</div>
+        <div class="fin-stat-label">Expenses</div>
+      </div>
+      <div class="fin-stat">
+        <div class="fin-stat-num accent" id="finBalance">$0</div>
+        <div class="fin-stat-label">Balance</div>
+      </div>
+    </div>
+
+    <!-- Add -->
+    <div class="card">
+      <div class="card-label">Add transaction</div>
+      <div class="form-row" style="margin-bottom:8px">
+        <select class="sel" id="finType">
+          <option value="income">💚 Income</option>
+          <option value="expense">🔴 Expense</option>
+        </select>
+        <input class="inp grow" id="finDesc" placeholder="Description">
+        <input class="inp sm" id="finAmount" placeholder="$0.00" type="number" min="0" step="0.01">
+      </div>
+      <div class="form-row">
+        <input class="inp grow" id="finCat" placeholder="Category (e.g. Investment, Food, Rent...)">
+        <input class="inp sm" id="finDate" type="date">
+        <button class="btn-primary" onclick="addFinance()">+ Add</button>
+      </div>
+    </div>
+
+    <!-- Transactions -->
+    <div class="card">
+      <div class="card-label">Transactions</div>
+      <div id="finList"><div class="loading">Loading...</div></div>
+    </div>
+  </div>
+
+  <!-- BOTTOM NAV -->
+  <nav class="nav">
+    <button class="nav-btn active" onclick="showPage('diet', this)">
+      <div class="nav-icon">🥗</div>
+      <div class="nav-label">Food</div>
+    </button>
+    <button class="nav-btn" onclick="showPage('todos', this)">
+      <div class="nav-icon">✅</div>
+      <div class="nav-label">Todos</div>
+    </button>
+    <button class="nav-btn" onclick="showPage('finances', this)">
+      <div class="nav-icon">💰</div>
+      <div class="nav-label">Finance</div>
+    </button>
+  </nav>
+</div>
+
+<script>
+const TDEE = 2762;
+const PROT_GOAL = 111;
+
+let sb = null;
+let dietDate = new Date();
+let finMonth = new Date();
+
+// ─── CONFIG ───────────────────────────────────────────────
+function saveConfig() {
+  const url = document.getElementById('cfgUrl').value.trim();
+  const key = document.getElementById('cfgKey').value.trim();
+  if (!url || !key) return;
+  localStorage.setItem('sb_url', url);
+  localStorage.setItem('sb_key', key);
+  initApp(url, key);
+}
+
+function resetConfig() {
+  if (!confirm('Disconnect from Supabase?')) return;
+  localStorage.removeItem('sb_url');
+  localStorage.removeItem('sb_key');
+  location.reload();
+}
+
+async function initApp(url, key) {
+  try {
+    sb = supabase.createClient(url, key);
+    const { error } = await sb.from('food_log').select('id').limit(1);
+    if (error) throw error;
+    document.getElementById('configScreen').style.display = 'none';
+    document.getElementById('app').style.display = 'block';
+    loadDiet();
+    loadTodos();
+    loadFinances();
+  } catch(e) {
+    document.getElementById('cfgError').style.display = 'block';
+    document.getElementById('cfgError').textContent = 'Connection failed: ' + e.message;
+  }
+}
+
+// Auto-connect if saved
+const savedUrl = localStorage.getItem('sb_url');
+const savedKey = localStorage.getItem('sb_key');
+if (savedUrl && savedKey) initApp(savedUrl, savedKey);
+
+// ─── NAV ──────────────────────────────────────────────────
+function showPage(name, btn) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('page' + name.charAt(0).toUpperCase() + name.slice(1)).classList.add('active');
+  btn.classList.add('active');
+}
+
+// ─── DIET ─────────────────────────────────────────────────
+function fmtDate(d) {
+  return d.toISOString().split('T')[0];
+}
+
+function fmtDateLabel(d) {
+  const today = new Date();
+  const yesterday = new Date(today); yesterday.setDate(today.getDate() - 1);
+  if (fmtDate(d) === fmtDate(today)) return 'Hoje';
+  if (fmtDate(d) === fmtDate(yesterday)) return 'Ontem';
+  return d.toLocaleDateString('pt-PT', { weekday: 'long', day: 'numeric', month: 'long' });
+}
+
+function changeDay(delta) {
+  dietDate = new Date(dietDate.getTime() + delta * 86400000);
+  loadDiet();
+}
+
+async function loadDiet() {
+  document.getElementById('dietDateLabel').textContent = fmtDateLabel(dietDate);
+  document.getElementById('dietSub').textContent = fmtDate(dietDate);
+  document.getElementById('mealsList').innerHTML = '<div class="loading">A carregar...</div>';
+
+  const { data, error } = await sb.from('food_log')
+    .select('*').eq('date', fmtDate(dietDate)).order('created_at');
+
+  if (error) { document.getElementById('mealsList').innerHTML = '<div class="empty">Erro ao carregar.</div>'; return; }
+
+  renderMeals(data || []);
+}
+
+function renderMeals(meals) {
+  const kcal = meals.reduce((s, m) => s + m.kcal, 0);
+  const prot = meals.reduce((s, m) => s + m.protein, 0);
+  const deficit = TDEE - kcal;
+
+  document.getElementById('dKcal').textContent = kcal;
+  document.getElementById('dProt').textContent = prot + 'g';
+  document.getElementById('dDeficit').textContent = deficit >= 0 ? '-' + deficit : '+' + Math.abs(deficit);
+
+  const kcalPct = Math.min(Math.round(kcal / TDEE * 100), 100);
+  const protPct = Math.min(Math.round(prot / PROT_GOAL * 100), 100);
+
+  document.getElementById('dKcalPct').textContent = kcalPct + '%';
+  document.getElementById('dKcalBar').style.width = kcalPct + '%';
+  document.getElementById('dKcalBar').className = 'progress-fill ' + (kcal > TDEE ? 'red' : kcal > 1800 ? 'orange' : 'green');
+
+  document.getElementById('dProtPct').textContent = protPct + '%';
+  document.getElementById('dProtBar').style.width = protPct + '%';
+
+  const list = document.getElementById('mealsList');
+  if (!meals.length) { list.innerHTML = '<div class="empty">Sem refeições registadas. Adiciona abaixo! 👇</div>'; return; }
+
+  list.innerHTML = meals.map(m => `
+    <div class="meal-row">
+      <div class="meal-icon">${m.icon || '🍽️'}</div>
+      <div class="meal-info">
+        <div class="meal-name">${m.meal_name}</div>
+        <div class="meal-detail">${m.protein}g proteína</div>
+      </div>
+      <div class="meal-kcal">${m.kcal}</div>
+      <button class="meal-del" onclick="deleteMeal('${m.id}')">✕</button>
+    </div>
+  `).join('');
+}
+
+async function addQuickMeal(icon, name, kcal, prot) {
+  await sb.from('food_log').insert({ date: fmtDate(dietDate), meal_name: name, kcal, protein: prot, icon });
+  loadDiet();
+}
+
+async function addCustomMeal() {
+  const name = document.getElementById('mName').value.trim();
+  const kcal = parseInt(document.getElementById('mKcal').value) || 0;
+  const prot = parseInt(document.getElementById('mProt').value) || 0;
+  if (!name) return;
+  await sb.from('food_log').insert({ date: fmtDate(dietDate), meal_name: name, kcal, protein: prot, icon: '🍽️' });
+  document.getElementById('mName').value = '';
+  document.getElementById('mKcal').value = '';
+  document.getElementById('mProt').value = '';
+  loadDiet();
+}
+
+async function deleteMeal(id) {
+  await sb.from('food_log').delete().eq('id', id);
+  loadDiet();
+}
+
+// ─── TODOS ────────────────────────────────────────────────
+async function loadTodos() {
+  const { data } = await sb.from('todos').select('*').order('created_at');
+  renderTodos(data || []);
+}
+
+function renderTodos(todos) {
+  const pending = todos.filter(t => !t.done);
+  const done = todos.filter(t => t.done);
+  document.getElementById('todoSub').textContent = pending.length + ' tarefas pendentes';
+
+  document.getElementById('todosPending').innerHTML = pending.length
+    ? pending.map(t => todoRow(t)).join('')
+    : '<div class="empty">Sem tarefas pendentes! 🎉</div>';
+
+  document.getElementById('todosDone').innerHTML = done.length
+    ? done.map(t => todoRow(t)).join('')
+    : '<div class="empty">Nenhuma tarefa concluída ainda.</div>';
+}
+
+function todoRow(t) {
+  return `<div class="todo-row">
+    <button class="todo-check ${t.done ? 'done' : ''}" onclick="toggleTodo('${t.id}', ${t.done})"></button>
+    <div class="todo-text ${t.done ? 'done' : ''}">${t.title}</div>
+    <button class="todo-del" onclick="deleteTodo('${t.id}')">✕</button>
+  </div>`;
+}
+
+async function addTodo() {
+  const title = document.getElementById('todoTitle').value.trim();
+  if (!title) return;
+  await sb.from('todos').insert({ title });
+  document.getElementById('todoTitle').value = '';
+  loadTodos();
+}
+
+async function toggleTodo(id, done) {
+  await sb.from('todos').update({ done: !done }).eq('id', id);
+  loadTodos();
+}
+
+async function deleteTodo(id) {
+  await sb.from('todos').delete().eq('id', id);
+  loadTodos();
+}
+
+document.getElementById('todoTitle').addEventListener('keydown', e => { if (e.key === 'Enter') addTodo(); });
+
+// ─── FINANCES ─────────────────────────────────────────────
+function changeMonth(delta) {
+  finMonth = new Date(finMonth.getFullYear(), finMonth.getMonth() + delta, 1);
+  loadFinances();
+}
+
+async function loadFinances() {
+  const year = finMonth.getFullYear();
+  const month = String(finMonth.getMonth() + 1).padStart(2, '0');
+  const start = `${year}-${month}-01`;
+  const end = `${year}-${month}-31`;
+
+  document.getElementById('finMonthLabel').textContent =
+    finMonth.toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
+
+  const { data } = await sb.from('finances').select('*')
+    .gte('date', start).lte('date', end).order('date', { ascending: false });
+
+  renderFinances(data || []);
+}
+
+function renderFinances(items) {
+  const income = items.filter(i => i.type === 'income').reduce((s, i) => s + Number(i.amount), 0);
+  const expenses = items.filter(i => i.type === 'expense').reduce((s, i) => s + Number(i.amount), 0);
+  const balance = income - expenses;
+
+  document.getElementById('finIncome').textContent = '$' + income.toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2});
+  document.getElementById('finExpenses').textContent = '$' + expenses.toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2});
+  const balEl = document.getElementById('finBalance');
+  balEl.textContent = (balance >= 0 ? '+$' : '-$') + Math.abs(balance).toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2});
+  balEl.className = 'fin-stat-num ' + (balance >= 0 ? 'green' : 'red');
+
+  const list = document.getElementById('finList');
+  if (!items.length) { list.innerHTML = '<div class="empty">No transactions this month.</div>'; return; }
+
+  list.innerHTML = items.map(i => `
+    <div class="fin-row">
+      <div class="fin-badge ${i.type}">${i.type}</div>
+      <div class="fin-info">
+        <div class="fin-desc">${i.description}</div>
+        <div class="fin-cat">${i.category} · ${new Date(i.date + 'T12:00:00').toLocaleDateString('en-US', {month: 'short', day: 'numeric'})}</div>
+      </div>
+      <div class="fin-amount ${i.type}">$${Number(i.amount).toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2})}</div>
+      <button class="fin-del" onclick="deleteFinance('${i.id}')">✕</button>
+    </div>
+  `).join('');
+}
+
+async function addFinance() {
+  const type = document.getElementById('finType').value;
+  const desc = document.getElementById('finDesc').value.trim();
+  const amount = parseFloat(document.getElementById('finAmount').value) || 0;
+  const cat = document.getElementById('finCat').value.trim() || 'Other';
+  const date = document.getElementById('finDate').value || fmtDate(new Date());
+  if (!desc || !amount) return;
+  await sb.from('finances').insert({ type, description: desc, amount, category: cat, date });
+  document.getElementById('finDesc').value = '';
+  document.getElementById('finAmount').value = '';
+  document.getElementById('finCat').value = '';
+  loadFinances();
+}
+
+async function deleteFinance(id) {
+  await sb.from('finances').delete().eq('id', id);
+  loadFinances();
+}
+
+// Set today's date as default for finance form
+document.getElementById('finDate').value = fmtDate(new Date());
+</script>
+</body>
+</html>
