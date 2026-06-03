@@ -413,10 +413,14 @@ body { font-family: 'DM Sans', sans-serif; background: var(--bg); color: var(--t
     <!-- Add position -->
     <div class="card">
       <div class="card-label">Add position</div>
-      <div class="form-row">
+      <div class="form-row" style="margin-bottom:8px">
         <input class="inp sm" id="coinSymbol" placeholder="BTC" style="text-transform:uppercase">
         <input class="inp grow" id="coinName" placeholder="Bitcoin">
-        <input class="inp sm" id="coinAmount" placeholder="Amount" type="number" min="0" step="any">
+        <input class="inp sm" id="coinAmount" placeholder="Quantity" type="number" min="0" step="any">
+      </div>
+      <div class="form-row">
+        <input class="inp sm" id="coinManualPrice" placeholder="Price $ (optional)" type="number" min="0" step="any">
+        <div style="font-size:12px;color:var(--muted);align-self:center;flex:1">Leave price empty for auto · Set price for stables or unknown coins</div>
         <button class="btn" onclick="addPosition()">+ Add</button>
       </div>
     </div>
@@ -677,10 +681,12 @@ function renderPortfolio() {
   let totalValue = 0;
   const rows = portfolioData.map((p, i) => {
     const priceData = priceCache[p.symbol.toLowerCase()];
-    const price = priceData ? priceData.usd : null;
+    const autoPrice = priceData ? priceData.usd : null;
+    const price = autoPrice || p.manual_price || null;
+    const isManual = !autoPrice && p.manual_price;
     const value = price ? price * p.amount : null;
     if (value) totalValue += value;
-    return { ...p, price, value, color: COLORS[i % COLORS.length] };
+    return { ...p, price, value, isManual, color: COLORS[i % COLORS.length] };
   });
 
   document.getElementById('portfolioList').innerHTML = rows.map(r => `
@@ -689,12 +695,12 @@ function renderPortfolio() {
       <div class="portfolio-coin">
         <div>
           <div class="portfolio-symbol">${r.symbol.toUpperCase()}</div>
-          <div class="portfolio-name">${r.name}</div>
+          <div class="portfolio-name">${r.name} ${r.isManual ? '<span style="font-size:9px;color:var(--muted);background:var(--border2);padding:1px 5px;border-radius:4px;margin-left:4px">MANUAL</span>' : ''}</div>
         </div>
       </div>
       <div style="flex:1;font-size:13px;color:var(--muted)">${r.amount} ${r.symbol.toUpperCase()}</div>
       <div class="portfolio-price">
-        <div class="portfolio-current">${r.price ? '$'+r.price.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2}) : '—'}</div>
+        <div class="portfolio-current">${r.price ? '$'+r.price.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2}) : '<span style="color:var(--red);font-size:12px">No price</span>'}</div>
         <div class="portfolio-value">${r.value ? '$'+r.value.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2}) : '—'}</div>
       </div>
       <button class="del-btn" onclick="deletePosition('${r.id}')">✕</button>
@@ -764,11 +770,13 @@ async function addPosition() {
   const symbol = document.getElementById('coinSymbol').value.trim().toLowerCase();
   const name = document.getElementById('coinName').value.trim();
   const amount = parseFloat(document.getElementById('coinAmount').value) || 0;
+  const manualPrice = parseFloat(document.getElementById('coinManualPrice').value) || null;
   if (!symbol || !name || !amount) return;
-  await sb.from('portfolio').insert({ symbol, name, amount });
+  await sb.from('portfolio').insert({ symbol, name, amount, manual_price: manualPrice });
   document.getElementById('coinSymbol').value='';
   document.getElementById('coinName').value='';
   document.getElementById('coinAmount').value='';
+  document.getElementById('coinManualPrice').value='';
   loadPortfolio();
 }
 
